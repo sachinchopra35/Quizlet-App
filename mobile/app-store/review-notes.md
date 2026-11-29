@@ -4,6 +4,65 @@ Materials for **Simple Punjabi** App Store submissions.
 
 ---
 
+## App Review Information → Notes field (version 1.1.0 update)
+
+Paste into **App Store Connect → App Review Information → Notes** when submitting **version 1.1.0**. Not shown to the public.
+
+Replace `BUILD_NUMBER` with the build you upload from Xcode (e.g. `6`).
+
+```
+Simple Punjabi is an offline vocabulary and sentence practice app. There is no account, login, or server. Progress (medals, mute) is stored locally on the device only.
+
+No microphone, camera, location, or tracking. Typed levels may use the built-in iOS speech synthesiser for optional English question audio. Multiple-choice (warm-up) levels show Punjabi text only and do not read questions aloud; the end-of-round “Quiz complete” voice announcement is also disabled for MCQ rounds.
+
+Roman-script Punjabi only (no Gurmukhi). No user-generated content. No in-app purchases.
+
+How to test
+• Map: each topic appears twice — a smaller circle (multiple choice), then the usual circle (type Punjabi). Stages contain 20 map steps (10 MCQ + 10 typed).
+• MCQ: tap a smaller level node → Show words list → Start Quiz → tap one of three English answer buttons → complete the round.
+• Typed: tap the matching full-size node → Start Quiz → type roman Punjabi; Reveal Answer still appears on typed rounds after a miss.
+• Upgrade path: users who already cleared typed levels keep those medals; the matching MCQ warm-up receives the same score automatically on first launch (no replay required).
+• Beast Mode and stage trophies: still typed English → Punjabi only; stage trophy still requires gold on every level in the stage (MCQ and typed).
+
+New in version 1.1.0 (build BUILD_NUMBER): Major learning update — no new permissions, accounts, or network features.
+
+• Every vocabulary topic now has two map levels: multiple choice (Punjabi prompt, pick English) then type the Punjabi for the English prompt.
+• Removed the global “From English / To English” toggle — direction is fixed per level type.
+• Plain “Show words list” expander on all levels (removed early-level animated tutorial button).
+• Existing typed medals copy to the corresponding MCQ level on upgrade; finishing a typed level also updates the MCQ medal to match.
+• MCQ UI: three full-width answer buttons without numbered badges (avoids confusion on numbers lessons).
+
+Beast Mode remains at the bottom of the map (10 random typed questions from selected stages).
+
+Developer testing shortcuts (typed rounds only — type as an answer):
+• letmewin100 — perfect round (gold medal)
+• letmewin90 — one miss (silver medal)
+• letmewin80 — two misses (bronze medal)
+
+Guideline 2.1: App has been live since 1.0.0; prior review materials on file. This update expands course structure and local medal migration only.
+```
+
+---
+
+## Version 1.1.0 update checklist
+
+Use after **1.0.x is already live** on the App Store. Copy for this release is in [listing.md](listing.md) (What’s New 1.1.0) and the **Notes field (version 1.1.0 update)** block above.
+
+- [ ] On release branch: `npm test` in `mobile/`
+- [ ] `npm run cap:sync` then `npx cap open ios`
+- [ ] Xcode: **Version** = `1.1.0`, **Build** = next unused number
+- [ ] TestFlight: one MCQ level, one typed level, medal carry-over after reinstall with old save (or simulate), Beast Mode
+- [ ] **Product → Archive** → upload to App Store Connect
+- [ ] Wait for build processing (often 15–60 min)
+- [ ] App Store Connect → **+ Version** → `1.1.0` → attach build
+- [ ] Paste **What’s New** from [listing.md](listing.md) → version 1.1.0 section
+- [ ] Update **Description** / **Promotional text** in Connect if still on pre-1.1.0 copy
+- [ ] Paste **App Review Notes** from above (replace `BUILD_NUMBER`)
+- [ ] **Submit for Review**
+- [ ] Optional: `git tag v1.1.0`
+
+---
+
 ## App Review Information → Notes field (version 1.0.1 update)
 
 Paste into **App Store Connect → App Review Information → Notes** when submitting **version 1.0.1**. Not shown to the public.

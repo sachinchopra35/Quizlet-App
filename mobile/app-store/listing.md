@@ -32,7 +32,7 @@ Speak Punjabi, English letters
 Learn spoken Punjabi with useful everyday sentences — typed in English letters. No Gurmukhi required. Works fully offline. Built for real conversations, not textbook phrases.
 ```
 
-**Suggested update for 1.0.3 (170 max):**
+**Suggested update for 1.1.0 (170 max):**
 
 ```
 Each topic now starts with a quick multiple-choice round, then you type in Punjabi — easier to learn spellings before you’re tested. Still fully offline.
@@ -152,9 +152,9 @@ Daily streaks, a course progress bar, a new pronunciation cheat sheet, many new 
 
 ---
 
-## What's New (version 1.0.3)
+## What's New (version 1.1.0)
 
-Paste into **App Store Connect → version 1.0.3 → What’s New in This Version**.
+Paste into **App Store Connect → version 1.1.0 → What’s New in This Version**.
 
 ```
 Learning Punjabi spelling just got easier:
