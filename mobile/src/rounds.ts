@@ -6,6 +6,7 @@ import {
   styleFromDirection,
 } from "./config";
 import { answersMatch } from "./matching";
+import { isMcqLevel, mcqKey } from "./levelKeys";
 import { isStoryLevel } from "./storyLevels";
 import type { VocabRow } from "./vocab";
 
@@ -76,6 +77,9 @@ export interface QuizState {
   csvNames: string[];
   streakCount: number;
   lastStreakDate: string | null;
+  /** Multiple-choice round: tap one of `mcqChoices[idx]` instead of typing. */
+  mcqMode: boolean;
+  mcqChoices: Record<number, string[]>;
 }
 
 export function createInitialState(): QuizState {
@@ -109,7 +113,39 @@ export function createInitialState(): QuizState {
     csvNames: [],
     streakCount: 0,
     lastStreakDate: null,
+    mcqMode: false,
+    mcqChoices: {},
   };
+}
+
+export const MCQ_CHOICE_COUNT = 3;
+
+function choiceKey(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+/**
+ * Correct answer plus wrong options, shuffled. Wrong options come from `pool`
+ * first, then `fallbackPool`, skipping anything that reads the same as the answer.
+ */
+export function buildMcqChoices(
+  answer: string,
+  pool: string[],
+  fallbackPool: string[] = [],
+  count = MCQ_CHOICE_COUNT,
+): string[] {
+  const used = new Set([choiceKey(answer)]);
+  const wrong: string[] = [];
+  for (const source of [shuffle(pool), shuffle(fallbackPool)]) {
+    for (const text of source) {
+      if (wrong.length >= count - 1) break;
+      const key = choiceKey(text);
+      if (!key || used.has(key)) continue;
+      used.add(key);
+      wrong.push(text);
+    }
+  }
+  return shuffle([answer, ...wrong]);
 }
 
 export function beastSampleSize(poolSize: number): number {
@@ -130,12 +166,29 @@ export function sampleRows(rows: VocabRow[], n: number): VocabRow[] {
   return shuffle(rows).slice(0, Math.min(n, rows.length));
 }
 
+export interface McqOptions {
+  /** English answers from nearby levels, used when this level lacks distinct options. */
+  fallbackAnswers: string[];
+}
+
 export function startRound(
   state: QuizState,
   rows: VocabRow[],
   direction: Direction,
+  mcq: McqOptions | null = null,
 ): QuizState {
   const n = rows.length;
+  const mcqChoices: Record<number, string[]> = {};
+  if (mcq) {
+    const answers = rows.map((r) => r.en);
+    rows.forEach((row, i) => {
+      mcqChoices[i] = buildMcqChoices(
+        row.en,
+        answers.filter((_, j) => j !== i),
+        mcq.fallbackAnswers,
+      );
+    });
+  }
   const storyMode = Boolean(state.selectedCsv && isStoryLevel(state.selectedCsv));
   const order = storyMode
     ? [...Array(n).keys()]
@@ -161,6 +214,8 @@ export function startRound(
     revealMonkeys: {},
     lastWrongIdx: null,
     correctFeedbackTurn: 0,
+    mcqMode: Boolean(mcq),
+    mcqChoices,
   };
 }
 
@@ -281,6 +336,10 @@ export function recordRoundMedal(state: QuizState, correct: number, total: numbe
   const levelMedals = { ...state.levelMedals };
   if (state.selectedCsv) {
     levelMedals[state.selectedCsv] = bestMedal(levelMedals[state.selectedCsv], medal);
+    if (!isMcqLevel(state.selectedCsv)) {
+      const warm = mcqKey(state.selectedCsv);
+      levelMedals[warm] = bestMedal(levelMedals[warm], medal);
+    }
   }
   return { ...state, roundMedals: [...state.roundMedals, medal], levelMedals };
 }
@@ -299,12 +358,24 @@ export function processAnswer(state: QuizState, userText: string): QuizState {
     };
   }
 
-  const row = state.vocabRows[idx];
-  const promptSide =
-    state.direction === "en_to_lang" ? row.en : row.lang;
-  const answer = state.direction === "en_to_lang" ? row.lang : row.en;
+  const answer = answerForRowIndex(state, idx);
   const punjabi = state.direction === "en_to_lang";
-  const ok = answersMatch(userText, answer, punjabi);
+  return gradeAnswer(state, idx, userText, answersMatch(userText, answer, punjabi));
+}
+
+/** Multiple-choice tap: index into the current card's choices. */
+export function processMcqAnswer(state: QuizState, choiceIndex: number): QuizState {
+  const idx = currentRowIndex(state);
+  if (idx === null || !state.mcqMode) return state;
+  const picked = state.mcqChoices[idx]?.[choiceIndex];
+  if (picked === undefined) return state;
+  return gradeAnswer(state, idx, picked, picked === answerForRowIndex(state, idx));
+}
+
+function gradeAnswer(state: QuizState, idx: number, userText: string, ok: boolean): QuizState {
+  const row = state.vocabRows[idx]!;
+  const promptSide = state.direction === "en_to_lang" ? row.en : row.lang;
+  const answer = answerForRowIndex(state, idx);
 
   const firstAttemptOk = { ...state.firstAttemptOk };
   if (firstAttemptOk[idx] === null || firstAttemptOk[idx] === undefined) {
@@ -371,7 +442,10 @@ export function completeRoundNaturally(state: QuizState): QuizState {
     storyMode: false,
     lastFeedback: null,
     roundMessage: `Quiz complete. You scored ${c} / ${t} (${pct.toFixed(0)}%).`,
-    roundAnnounce: `Quiz complete. You scored ${c} out of ${t}.`,
+    roundAnnounce:
+      state.selectedCsv && isMcqLevel(state.selectedCsv)
+        ? null
+        : `Quiz complete. You scored ${c} out of ${t}.`,
     roundMessageLevel: "success",
   };
 }

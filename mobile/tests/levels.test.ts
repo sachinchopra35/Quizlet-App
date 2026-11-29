@@ -28,6 +28,7 @@ import {
   stageNumber,
   stagePaletteIndex,
 } from "../src/levels";
+import { expandLevelKeys, isMcqLevel } from "../src/levelKeys";
 import {
   createInitialState,
   processAnswer,
@@ -160,10 +161,11 @@ describe("levelTrophySlot", () => {
 
   it("places one trophy per stage at the lowest landmark in that stage", () => {
     expect(levelTrophySlot(3, levelCount)).toBeNull();
-    expect(levelTrophySlot(9, levelCount)).toEqual({ side: "right" });
+    expect(levelTrophySlot(9, levelCount)).toBeNull();
     expect(levelTrophySlot(15, levelCount)).toEqual({ side: "left" });
     expect(levelTrophySlot(21, levelCount)).toBeNull();
-    expect(levelTrophySlot(27, levelCount)).toEqual({ side: "left" });
+    expect(levelTrophySlot(33, levelCount)).toBeNull();
+    expect(levelTrophySlot(39, levelCount)).toEqual({ side: "left" });
   });
 
   it("returns exactly one trophy slot per stage", () => {
@@ -225,21 +227,21 @@ describe("courseProgressTier", () => {
 });
 
 describe("stage helpers", () => {
-  it("groups levels into stages of ten", () => {
+  it("groups levels into stages of twenty (10 MCQ + 10 typed)", () => {
     expect(stageNumber(0)).toBe(1);
-    expect(stageNumber(9)).toBe(1);
-    expect(stageNumber(10)).toBe(2);
-    expect(stageNumber(59)).toBe(6);
+    expect(stageNumber(19)).toBe(1);
+    expect(stageNumber(20)).toBe(2);
+    expect(stageNumber(119)).toBe(6);
   });
 
   it("uses classic palette for early stages then muted colours", () => {
     expect(stagePaletteIndex(0)).toBe(0);
-    expect(stagePaletteIndex(59)).toBe(5);
-    expect(stagePaletteIndex(60)).toBe(6);
-    expect(stageClass(60)).toBe("stage-6");
-    expect(stagePaletteIndex(70)).toBe(7);
-    expect(stageClass(80)).toBe("stage-8");
-    expect(stagePaletteIndex(100)).toBe(6);
+    expect(stagePaletteIndex(119)).toBe(5);
+    expect(stagePaletteIndex(120)).toBe(6);
+    expect(stageClass(120)).toBe("stage-6");
+    expect(stagePaletteIndex(140)).toBe(7);
+    expect(stageClass(160)).toBe("stage-8");
+    expect(stagePaletteIndex(200)).toBe(6);
   });
 
   it("labels stage dividers", () => {
@@ -255,9 +257,9 @@ describe("stage helpers", () => {
 
   it("counts stages for a course length", () => {
     expect(stageCount(0)).toBe(1);
-    expect(stageCount(10)).toBe(1);
-    expect(stageCount(11)).toBe(2);
-    expect(stageCount(89)).toBe(9);
+    expect(stageCount(20)).toBe(1);
+    expect(stageCount(21)).toBe(2);
+    expect(stageCount(258)).toBe(13);
   });
 
   it("clamps beast stage ranges", () => {
@@ -268,35 +270,45 @@ describe("stage helpers", () => {
 });
 
 describe("stageLevelNames", () => {
-  const names = Array.from({ length: 27 }, (_, i) => `${String(i + 1).padStart(2, "0")}.csv`);
+  const names = Array.from({ length: 47 }, (_, i) => `${String(i + 1).padStart(2, "0")}.csv`);
 
-  it("returns ten levels for a full stage", () => {
-    expect(stageLevelNames(names, 1)).toEqual(names.slice(0, 10));
-    expect(stageLevelNames(names, 2)).toEqual(names.slice(10, 20));
+  it("returns twenty levels for a full stage", () => {
+    expect(stageLevelNames(names, 1)).toEqual(names.slice(0, 20));
+    expect(stageLevelNames(names, 2)).toEqual(names.slice(20, 40));
   });
 
   it("handles a short final stage", () => {
-    expect(stageLevelNames(names, 3)).toEqual(names.slice(20));
+    expect(stageLevelNames(names, 3)).toEqual(names.slice(40));
     expect(stageLevelNames(names, 3)).toHaveLength(7);
   });
 });
 
 describe("stageMastered", () => {
-  const names = Array.from({ length: 12 }, (_, i) => `level-${i + 1}.csv`);
+  const names = expandLevelKeys(Array.from({ length: 12 }, (_, i) => `level-${i + 1}.csv`));
 
   it("is false when any level lacks a perfect medal", () => {
     const medals = Object.fromEntries(
-      names.slice(0, 10).map((name, i) => [
+      names.slice(0, 20).map((name, i) => [
         name,
-        { emoji: i < 9 ? PERFECT_MEDAL : "🥈", label: i < 9 ? "10/10" : "9/10" },
+        { emoji: i < 19 ? PERFECT_MEDAL : "🥈", label: i < 19 ? "10/10" : "9/10" },
       ]),
+    );
+    expect(stageMastered(names, medals, 1)).toBe(false);
+  });
+
+  it("needs the MCQ levels too, not just typed ones", () => {
+    const medals = Object.fromEntries(
+      names
+        .slice(0, 20)
+        .filter((name) => !isMcqLevel(name))
+        .map((name) => [name, { emoji: PERFECT_MEDAL, label: "10/10" }]),
     );
     expect(stageMastered(names, medals, 1)).toBe(false);
   });
 
   it("is true when every level in the stage is perfect", () => {
     const medals = Object.fromEntries(
-      names.slice(0, 10).map((name) => [name, { emoji: PERFECT_MEDAL, label: "10/10" }]),
+      names.slice(0, 20).map((name) => [name, { emoji: PERFECT_MEDAL, label: "10/10" }]),
     );
     expect(stageMastered(names, medals, 1)).toBe(true);
   });

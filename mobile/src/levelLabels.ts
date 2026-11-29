@@ -1,4 +1,5 @@
 import { BEAST_MODE_SELECTION, parseStagePracticeKey } from "./config";
+import { csvForLevel } from "./levelKeys";
 
 /** UI titles for Lots of * levels (filenames unchanged on disk). */
 const LOTS_LEVEL_DISPLAY_NAMES: Record<string, string> = {
@@ -33,7 +34,8 @@ function displayLevelNumber(numeric: string): string {
 }
 
 /** Split a level filename into display number and topic for UI. */
-export function levelQuizParts(name: string): { number: string | null; name: string } {
+export function levelQuizParts(key: string): { number: string | null; name: string } {
+  const name = csvForLevel(key);
   if (name === BEAST_MODE_SELECTION) return { number: null, name: "Beast Mode" };
   const stage = parseStagePracticeKey(name);
   if (stage !== null) return { number: null, name: `Stage ${stage} Practice` };

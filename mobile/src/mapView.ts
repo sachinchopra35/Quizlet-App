@@ -4,8 +4,6 @@ import {
   parseStagePracticeKey,
   STAGE_PRACTICE_SIZE,
   stagePracticeKey,
-  STYLE_FROM_EN,
-  STYLE_TO_EN,
 } from "./config";
 import {
   bindCourseFooterTipEvents,
@@ -30,7 +28,9 @@ import {
   stageMastered,
   stageNumber,
   stagePaletteIndex,
+  STAGE_SIZE,
 } from "./levels";
+import { isMcqLevel } from "./levelKeys";
 import type { Medal } from "./rounds";
 import { roundHintBodyHtml, roundHintFor } from "./roundHints";
 import { burstSparkles, PEACOCK_BURST_COLORS } from "./sparkleBurst";
@@ -53,7 +53,6 @@ export interface MapViewModel {
   popupOrigin: { x: number; y: number } | null;
   popupAnimate: boolean;
   gearOpen: boolean;
-  questionStyle: string;
   audioMuted: boolean;
   popupRows: VocabRow[];
   completion: CompletionSummary | null;
@@ -101,7 +100,6 @@ export interface MapHandlers {
   onToggleGear(): void;
   onOpenLevelHint(): void;
   onCloseLevelHint(): void;
-  onSetStyle(style: string): void;
   onToggleMute(muted: boolean): void;
   onStart(): void;
   onDismissCompletion(): void;
@@ -223,7 +221,7 @@ function nodeHtml(
   const offset = beast ? 0 : levelOffset(index);
   const label = levelLabel(csv);
   const badge = !beast && medal ? `<span class="level-score">${escapeHtml(medal.label)}</span>` : "";
-  const beastClass = beast ? " level-beast" : "";
+  const beastClass = beast ? " level-beast" : isMcqLevel(csv) ? " level-mcq" : "";
   return `
     <div class="level-slot" style="transform: translateX(${offset}px)">
       ${landmarkHtml(index, beast, csvNames, levelMedals)}
@@ -272,7 +270,7 @@ const STEPPING_STONE_TIPS = [
   },
   {
     title: "Top Tip #3",
-    body: "There are no multiple choice questions! You have to type in the answers. Therefore, try learning the words before you start each level",
+    body: "Each topic starts with a multiple choice warm-up to get to know the words. Then the next level asks you to type the answers in Punjabi!",
   },
 ] as const;
 
@@ -300,7 +298,7 @@ function steppingStonesHtml(): string {
 function levelsHtml(csvNames: string[], levelMedals: Record<string, Medal>): string {
   const parts: string[] = [steppingStonesHtml()];
   for (let i = 0; i < csvNames.length; i++) {
-    if (i % 10 === 0) parts.push(stageDividerHtml(stageNumber(i)));
+    if (i % STAGE_SIZE === 0) parts.push(stageDividerHtml(stageNumber(i)));
     parts.push(nodeHtml(csvNames[i]!, i, levelMedals[csvNames[i]!], false, csvNames, levelMedals));
   }
   return parts.join("");
@@ -313,10 +311,6 @@ function settingsHtml(vm: MapViewModel): string {
       <div class="popup-settings-panel">
         <div class="popup-settings-inner">
           <div class="popup-settings">
-            <div class="segmented">
-              <button type="button" data-style="${escapeAttr(STYLE_FROM_EN)}" class="${vm.questionStyle === STYLE_FROM_EN ? "active" : ""}">From English</button>
-              <button type="button" data-style="${escapeAttr(STYLE_TO_EN)}" class="${vm.questionStyle === STYLE_TO_EN ? "active" : ""}">To English</button>
-            </div>
             <label class="mute-row"><input type="checkbox" id="popup-mute" ${vm.audioMuted ? "checked" : ""} /> Mute</label>
           </div>
         </div>
@@ -325,51 +319,9 @@ function settingsHtml(vm: MapViewModel): string {
   `;
 }
 
-type WordsListGuideTier = 0 | 1 | 2;
-
-function wordsListGuideTier(vm: MapViewModel): WordsListGuideTier {
-  const csv = vm.popupCsv;
-  if (!csv || csv === BEAST_MODE_SELECTION || parseStagePracticeKey(csv) !== null) return 0;
-  const index = vm.csvNames.indexOf(csv);
-  if (index < 0) return 0;
-  if (index <= 1) return 1;
-  if (index <= 4) return 2;
-  return 0;
-}
-
-function wordListExpanderHtml(body: string, tier: WordsListGuideTier = 0): string {
+function wordListExpanderHtml(body: string): string {
   const panel = `<div class="expander-panel"><div class="expander-panel-inner">${body}</div></div>`;
-  if (tier === 0) {
-    return `<details class="expander"><summary>Show words list</summary>${panel}</details>`;
-  }
-  if (tier === 1) {
-    return `
-      <div class="words-list-prompt words-list-prompt--intro">
-        <p class="words-list-first-step">First step — open the words list before you begin.</p>
-        <details class="expander expander-words-guide">
-          <summary>
-            <span class="words-list-guide-header">
-              <span class="words-list-summary-btn">Show words list</span>
-              <span class="words-list-arrow words-list-arrow--prominent" aria-hidden="true">←</span>
-            </span>
-          </summary>
-          ${panel}
-        </details>
-      </div>
-    `;
-  }
-  return `
-    <details class="expander expander-words-guide expander-words-guide--text">
-      <summary>
-        <span class="words-list-guide-header">
-          <span class="words-list-disclosure" aria-hidden="true"></span>
-          <span class="words-list-summary-text">Show words list</span>
-          <span class="words-list-arrow words-list-arrow--subtle" aria-hidden="true">←</span>
-        </span>
-      </summary>
-      ${panel}
-    </details>
-  `;
+  return `<details class="expander"><summary>Show words list</summary>${panel}</details>`;
 }
 
 function wordListHtml(vm: MapViewModel): string {
@@ -388,7 +340,6 @@ function wordListHtml(vm: MapViewModel): string {
     .join("");
   return wordListExpanderHtml(
     `<div class="word-scroll"><table class="word-table">${rows}</table></div>`,
-    wordsListGuideTier(vm),
   );
 }
 
@@ -442,6 +393,9 @@ function popupHtml(vm: MapViewModel): string {
   const storyNote = isStoryLevel(vm.popupCsv)
     ? `<p class="story-level-note">Story level: questions play in order.</p>`
     : "";
+  const kindNote = `<p class="level-kind-note">${
+    isMcqLevel(vm.popupCsv) ? "Multiple choice: Punjabi to English" : "Type the Punjabi"
+  }</p>`;
   return `
     <div class="${backdropClass}" id="popup-backdrop">
       <div ${popupPanelAttrs(vm)} role="dialog" aria-modal="true">
@@ -449,6 +403,7 @@ function popupHtml(vm: MapViewModel): string {
           <h2>${escapeHtml(levelLabel(vm.popupCsv))}</h2>
           ${popupHeadActionsHtml(vm)}
         </div>
+        ${kindNote}
         ${storyNote}
         ${settingsHtml(vm)}
         ${wordListHtml(vm)}
@@ -602,11 +557,6 @@ function settingsPanelHtml(vm: MapViewModel): string {
           <button type="button" class="panel-close" id="settings-close" aria-label="Close">×</button>
         </div>
         <div class="popup-settings settings-panel-body">
-          <p class="settings-label">Question direction</p>
-          <div class="segmented">
-            <button type="button" data-style="${escapeAttr(STYLE_FROM_EN)}" class="${vm.questionStyle === STYLE_FROM_EN ? "active" : ""}">From English</button>
-            <button type="button" data-style="${escapeAttr(STYLE_TO_EN)}" class="${vm.questionStyle === STYLE_TO_EN ? "active" : ""}">To English</button>
-          </div>
           <label class="mute-row"><input type="checkbox" id="settings-mute" ${vm.audioMuted ? "checked" : ""} /> Mute audio</label>
           <button type="button" class="settings-reset" id="settings-reset">Reset all progress</button>
         </div>
@@ -630,7 +580,7 @@ function resetConfirmPanelHtml(vm: MapViewModel): string {
         <div class="info-scroll">
           <div class="info-body reset-confirm-body">
             <h3>Are you sure?</h3>
-            <p>All medals and level completion progress will be cleared from this device. Your mute and question-direction settings are kept.</p>
+            <p>All medals and level completion progress will be cleared from this device. Your mute setting is kept.</p>
             <p class="caption">You will need one more step after this to confirm.</p>
             <div class="reset-panel-actions">
               <button type="button" class="settings-cancel" id="reset-confirm-cancel">Cancel</button>
@@ -835,10 +785,6 @@ export function bindMapEvents(root: HTMLElement, handlers: MapHandlers): void {
     handlers.onCloseLevelHint();
   });
 
-  root.querySelectorAll<HTMLElement>("[data-style]").forEach((el) => {
-    el.addEventListener("click", () => handlers.onSetStyle(el.dataset.style!));
-  });
-
   root.querySelector("#popup-mute")?.addEventListener("change", (e) => {
     handlers.onToggleMute((e.target as HTMLInputElement).checked);
   });
@@ -948,10 +894,6 @@ export function bindMapEvents(root: HTMLElement, handlers: MapHandlers): void {
 
   requestAnimationFrame(() => {
     resetTypeInput?.focus({ preventScroll: true });
-  });
-
-  root.querySelectorAll<HTMLElement>("#settings-backdrop [data-style]").forEach((el) => {
-    el.addEventListener("click", () => handlers.onSetStyle(el.dataset.style!));
   });
 
   root.querySelector("#settings-mute")?.addEventListener("change", (e) => {

@@ -1,3 +1,5 @@
+import { csvForLevel } from "./levelKeys";
+
 /** CSV filenames that have a round hint panel (popup ℹ️ button). */
 const NUMBERS_HINT = `
     <p><strong>Top tip:</strong> start a chat with any AI to ask how to pronounce the different words you&rsquo;ll come across in this course.</p>
@@ -56,9 +58,9 @@ const ROUND_HINTS: Record<string, string> = {
 
 export function roundHintFor(csv: string | null): string | null {
   if (!csv) return null;
-  return ROUND_HINTS[csv] ?? null;
+  return ROUND_HINTS[csvForLevel(csv)] ?? null;
 }
 
 export function roundHintBodyHtml(csv: string): string {
-  return ROUND_HINTS[csv] ?? "";
+  return ROUND_HINTS[csvForLevel(csv)] ?? "";
 }

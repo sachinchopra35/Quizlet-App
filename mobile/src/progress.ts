@@ -2,11 +2,11 @@ import {
   BEAST_MODE_SELECTION,
   clampBeastStageRange,
   defaultBeastStageRange,
-  directionFromStyle,
   parseStagePracticeKey,
 } from "./config";
 import { CSV_LEVEL_RENAMES } from "./csvRenames";
 import { stageCount } from "./levels";
+import { mcqKey, isMcqLevel } from "./levelKeys";
 import { bestMedal, migrateMedal, type Medal, type QuizState } from "./rounds";
 
 const STORAGE_KEY = "learn-punjabi-progress";
@@ -105,6 +105,18 @@ export function pruneMedals(
   return pruned;
 }
 
+/** Updaters who already cleared typed levels get the same medal on the MCQ warm-up. */
+export function syncMcqMedalsFromTyped(medals: Record<string, Medal>): Record<string, Medal> {
+  const out = { ...medals };
+  for (const [name, medal] of Object.entries(medals)) {
+    if (isMcqLevel(name)) continue;
+    if (name === BEAST_MODE_SELECTION || parseStagePracticeKey(name) !== null) continue;
+    const warm = mcqKey(name);
+    out[warm] = bestMedal(out[warm], medal);
+  }
+  return out;
+}
+
 export function applySaved(
   state: QuizState,
   saved: SavedProgress,
@@ -118,10 +130,10 @@ export function applySaved(
   );
   return {
     ...state,
-    levelMedals: pruneMedals(saved.levelMedals, csvNames),
+    levelMedals: syncMcqMedalsFromTyped(pruneMedals(saved.levelMedals, csvNames)),
     audioMuted: saved.audioMuted,
     questionStyle: saved.questionStyle,
-    direction: directionFromStyle(saved.questionStyle),
+    direction: "en_to_lang",
     beastStageMin: range.min,
     beastStageMax: range.max,
     streakCount: saved.streakCount,

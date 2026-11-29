@@ -23,6 +23,7 @@ export interface QuizHandlers extends FooterTipHandlers {
   onConfirmQuit(): void;
   onSubmit(guess: string): void;
   onReveal(): void;
+  onChoose(index: number): void;
   onToggleMute(muted: boolean): void;
 }
 
@@ -105,7 +106,7 @@ export function quizHtml(
   const tier = roundProgressTier(state);
   const fb = state.lastFeedback;
   const revealed = revealedAnswerForCurrent(state);
-  const showReveal = !finishing && canRevealAnswer(state);
+  const showReveal = !finishing && !state.mcqMode && canRevealAnswer(state);
   const monkey = revealMonkeyForCurrent(state);
 
   let feedbackHtml = "";
@@ -113,7 +114,7 @@ export function quizHtml(
     if (fb[0] === "wrong") {
       feedbackHtml = `<div class="feedback warning feedback-wrong">
           <div class="feedback-wrong-title">Not quite</div>
-          <div class="feedback-wrong-row">You wrote: <strong>${escapeHtml(fb[1])}</strong></div>
+          <div class="feedback-wrong-row">${state.mcqMode ? "You picked" : "You wrote"}: <strong>${escapeHtml(fb[1])}</strong></div>
           <div class="feedback-wrong-row feedback-wrong-answer">Correct answer: <strong>${escapeHtml(fb[2])}</strong></div>
         </div>`;
     } else if (fb[0] === "correct" && state.lastWrongIdx === null) {
@@ -159,22 +160,7 @@ export function quizHtml(
         <p class="prompt">${escapeHtml(prompt.text)}</p>
         ${revealBtn}
         ${revealedHtml}
-        <form class="answer-form" id="answer-form">
-          <input
-            type="text"
-            id="guess"
-            name="guess"
-            autocomplete="off"
-            autocapitalize="off"
-            autocorrect="off"
-            spellcheck="false"
-            enterkeyhint="go"
-            placeholder="Your answer"
-            value="${escapeAttr(guessDraft)}"
-            ${finishing ? "disabled" : ""}
-          />
-          <button type="submit" class="primary" ${finishing ? "disabled" : ""}>Check</button>
-        </form>
+        ${state.mcqMode ? mcqChoicesHtml(state, finishing) : answerFormHtml(guessDraft, finishing)}
       </div>
     </div>
     ${courseFooterHtml(
@@ -193,6 +179,38 @@ export function quizHtml(
     )}
     ${quitConfirmHtml(overlay)}
   `;
+}
+
+function mcqChoicesHtml(state: QuizState, finishing: boolean): string {
+  const idx = currentRowIndex(state);
+  const choices = idx === null ? [] : (state.mcqChoices[idx] ?? []);
+  const buttons = choices
+    .map(
+      (text, i) =>
+        `<button type="button" class="mcq-choice" data-choice="${i}" ${finishing ? "disabled" : ""}>${escapeHtml(text)}</button>`,
+    )
+    .join("");
+  return `<div class="mcq-choices" role="group" aria-label="Answer choices">${buttons}</div>`;
+}
+
+function answerFormHtml(guessDraft: string, finishing: boolean): string {
+  return `
+        <form class="answer-form" id="answer-form">
+          <input
+            type="text"
+            id="guess"
+            name="guess"
+            autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="go"
+            placeholder="Your answer"
+            value="${escapeAttr(guessDraft)}"
+            ${finishing ? "disabled" : ""}
+          />
+          <button type="submit" class="primary" ${finishing ? "disabled" : ""}>Check</button>
+        </form>`;
 }
 
 export function syncQuizProgressBar(
@@ -257,6 +275,11 @@ export function bindQuizEvents(root: HTMLElement, handlers: QuizHandlers): void 
     handlers.onReveal();
   });
 
+  root.querySelectorAll<HTMLButtonElement>(".mcq-choice").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      handlers.onChoose(Number(btn.dataset.choice));
+    });
+  });
   bindCourseFooterTipEvents(root, handlers);
   bindPopupPrimaryEnter(root);
 }

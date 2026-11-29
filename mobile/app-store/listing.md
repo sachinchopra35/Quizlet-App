@@ -32,13 +32,13 @@ Speak Punjabi, English letters
 Learn spoken Punjabi with useful everyday sentences — typed in English letters. No Gurmukhi required. Works fully offline. Built for real conversations, not textbook phrases.
 ```
 
-**Suggested update for this release (170 max):**
+**Suggested update for 1.0.3 (170 max):**
 
 ```
-Daily streaks, a pronunciation cheat sheet, and lots of new levels — still fully offline. Useful Punjabi in English letters, from basics to full sentences.
+Each topic now starts with a quick multiple-choice round, then you type in Punjabi — easier to learn spellings before you’re tested. Still fully offline.
 ```
 
-(169 characters)
+(149 characters)
 
 ---
 
@@ -52,16 +52,17 @@ Simple Punjabi teaches useful everyday sentences, which will be useful in real l
 Everything is in English letters (roman script). No Gurmukhi or Shahmukhi required. This app is about speaking and understanding Punjabi, not learning a new alphabet.
 
 HOW IT WORKS
-• Work through levels on a map, from basics (numbers, colours) to full sentences
-• Type your answers; wrong questions stay in the round until you get them right
-• Choose English → Punjabi or Punjabi → English (English → Punjabi is great for building recall)
+• Work through levels on a map, from basics (numbers, colours) to full sentences and short stories
+• Each topic has two steps: multiple choice (see Punjabi, pick the English) then type the Punjabi for the English prompt
+• Wrong questions stay in the round until you get them right on the first try for that card
+• Open “Show words list” on a level to preview vocabulary before you start
 • Earn medals at the end of each level: gold for a perfect round, silver for one miss, bronze otherwise
 • Beast Mode mixes 10 random questions from the whole course
 • Optional audio reads questions aloud; mute anytime
 • Flexible spelling — "garam" and "garm" both work
 
 MADE FOR REAL LIFE
-• 80+ levels of practical vocabulary and phrases
+• 130+ topics and 250+ map levels of practical vocabulary and phrases
 • Fully offline — no internet needed after install
 • Progress and settings saved on your device
 • Forgiving answer matching for natural spelling variations
@@ -151,17 +152,40 @@ Daily streaks, a course progress bar, a new pronunciation cheat sheet, many new 
 
 ---
 
+## What's New (version 1.0.3)
 
+Paste into **App Store Connect → version 1.0.3 → What’s New in This Version**.
+
+```
+Learning Punjabi spelling just got easier:
+
+• Multiple-choice warm-up before each typing level — see the Punjabi, pick the right English, then practice typing the answer
+• Every topic on the map is now two steps (choice round, then type round) so you see the words before you’re quizzed on spelling
+• Stages now include both steps — earn the stage trophy by mastering every MCQ and typing level
+• Simpler level popups: plain “Show words list” on every level (no more special early-level tutorial)
+• Question direction is fixed by level type — MCQ is always Punjabi to English, typing is always English to Punjabi
+
+Thanks for learning with Simple Punjabi.
+```
+
+Shorter alternative:
+
+```
+Multiple-choice round before each typing level, twice as many map steps per topic, and a cleaner words-list popup. Thanks for learning with Simple Punjabi!
+```
+
+---
 
 ## Screenshot captions (optional)
 
-Use in App Store Connect if you add text overlays, or as a shot list for version 1.0.1:
+Use in App Store Connect if you add text overlays, or as a shot list:
 
 1. **Welcome to your Punjabi course** — map with peacock and “Scroll down to start learning”
-2. **Preview words before you quiz** — level 1 popup with “Show words list” tutorial
-3. **Type answers in English letters** — quiz in progress
-4. **Stuck? Reveal the answer** — Reveal Answer button on a retry question (optional)
-5. **Earn medals as you progress** — level complete / medal screen
+2. **Preview words before you quiz** — level popup with “Show words list”
+3. **Multiple choice first** — Punjabi prompt with three English answer buttons (MCQ level)
+4. **Type the Punjabi** — English prompt, type your answer in English letters
+5. **Stuck? Reveal the answer** — Reveal Answer on a typing level after a miss (optional)
+6. **Earn medals as you progress** — level complete / medal screen
 
 
 

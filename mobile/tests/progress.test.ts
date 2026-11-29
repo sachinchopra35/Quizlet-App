@@ -7,9 +7,11 @@ import {
   pickPersistable,
   pruneMedals,
   saveProgress,
+  syncMcqMedalsFromTyped,
   type SavedProgress,
 } from "../src/progress";
 import { createInitialState } from "../src/rounds";
+import { expandLevelKeys, mcqKey } from "../src/levelKeys";
 
 function memoryStorage(): Storage {
   const store = new Map<string, string>();
@@ -187,6 +189,31 @@ describe("progress persistence", () => {
     });
   });
 
+  it("syncMcqMedalsFromTyped copies typed medals onto the warm-up level", () => {
+    const medals = { "01 Numbers.csv": { emoji: "🥇", label: "9/10" } };
+    const synced = syncMcqMedalsFromTyped(medals);
+    expect(synced["01 Numbers.csv"]).toEqual({ emoji: "🥇", label: "9/10" });
+    expect(synced[mcqKey("01 Numbers.csv")]).toEqual({ emoji: "🥇", label: "9/10" });
+  });
+
+  it("applySaved syncs MCQ medals from typed progress", () => {
+    const csvNames = expandLevelKeys(["01 Numbers.csv"]);
+    const base = createInitialState();
+    const next = applySaved(
+      { ...base, csvNames },
+      {
+        version: 5,
+        levelMedals: { "01 Numbers.csv": { emoji: "🥉", label: "7/10" } },
+        audioMuted: false,
+        questionStyle: STYLE_TO_EN,
+        streakCount: 0,
+        lastStreakDate: null,
+      },
+      csvNames,
+    );
+    expect(next.levelMedals[mcqKey("01 Numbers.csv")]).toEqual({ emoji: "🥉", label: "7/10" });
+  });
+
   it("pruneMedals keeps stage practice keys", () => {
     const medals = {
       ...sample.levelMedals,
@@ -196,13 +223,13 @@ describe("progress persistence", () => {
     expect(pruned[stagePracticeKey(2)]).toEqual({ emoji: "🥈", label: "9/10" });
   });
 
-  it("applySaved restores direction from question style", () => {
-    const csvNames = Array.from({ length: 87 }, (_, i) => `${i}.csv`);
+  it("applySaved ignores the old question style (direction is fixed per level type)", () => {
+    const csvNames = expandLevelKeys(Array.from({ length: 87 }, (_, i) => `${i}.csv`));
     const base = createInitialState();
     const next = applySaved({ ...base, csvNames }, sample, csvNames);
     expect(next.audioMuted).toBe(true);
     expect(next.questionStyle).toBe(STYLE_TO_EN);
-    expect(next.direction).toBe("lang_to_en");
+    expect(next.direction).toBe("en_to_lang");
     expect(next.levelMedals["stale.csv"]).toBeUndefined();
     expect(next.beastStageMin).toBe(2);
     expect(next.beastStageMax).toBe(5);
@@ -210,8 +237,9 @@ describe("progress persistence", () => {
 
   it("applySaved defaults beast range for migrated v1 saves", () => {
     const base = createInitialState();
+    const keys = expandLevelKeys(Array.from({ length: 87 }, (_, i) => `${i}.csv`));
     const next = applySaved(
-      { ...base, csvNames: Array.from({ length: 87 }, (_, i) => `${i}.csv`) },
+      { ...base, csvNames: keys },
       {
         version: 5,
         levelMedals: {},
@@ -220,7 +248,7 @@ describe("progress persistence", () => {
         streakCount: 0,
         lastStreakDate: null,
       },
-      Array.from({ length: 87 }, (_, i) => `${i}.csv`),
+      keys,
     );
     expect(next.beastStageMin).toBe(1);
     expect(next.beastStageMax).toBe(9);

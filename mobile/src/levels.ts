@@ -1,5 +1,6 @@
 import type { Medal, QuizState } from "./rounds";
 import { parseMedalLabel } from "./rounds";
+import { csvForLevel } from "./levelKeys";
 
 export type LevelTier = "blue" | "bronze" | "silver" | "gold";
 
@@ -87,7 +88,7 @@ export const BEAST_LEVEL_EMOJI = "🔥";
 
 /** Pick a topic emoji for a vocab list filename, falling back to a star. */
 export function levelEmoji(name: string): string {
-  const key = name.replace(/\.csv$/i, "").replace(/^\d+[a-z]?\s+/, "").toLowerCase();
+  const key = csvForLevel(name).replace(/\.csv$/i, "").replace(/^\d+[a-z]?\s+/, "").toLowerCase();
   if (key === "to be") return "🐝";
   for (const [needle, emoji] of EMOJI_RULES) {
     if (key.includes(needle)) return emoji;
@@ -122,7 +123,8 @@ export function levelOffset(index: number): number {
   return offset === 0 ? 0 : offset;
 }
 
-export const STAGE_SIZE = 10;
+/** Map nodes per stage: 10 topics, each an MCQ node plus a typed node. */
+export const STAGE_SIZE = 20;
 
 const LANDMARKS = ["🌳", "🏔️", "🌲", "🦚", "🌴", "🗻", "🌵", "🏕️"];
 

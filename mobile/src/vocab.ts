@@ -1,3 +1,4 @@
+import { uniqueCsvs } from "./levelKeys";
 import { stageLevelNames } from "./levels";
 import { compareLevelCsvNames } from "./levelOrder";
 import { isStoryLevel } from "./storyLevels";
@@ -87,7 +88,7 @@ export function rowsForStageRange(
 ): VocabRow[] {
   const combined: VocabRow[] = [];
   for (let stage = minStage; stage <= maxStage; stage++) {
-    for (const name of stageLevelNames(csvNames, stage)) {
+    for (const name of uniqueCsvs(stageLevelNames(csvNames, stage))) {
       if (isStoryLevel(name)) continue;
       const rows = files.get(name);
       if (rows) combined.push(...rows);

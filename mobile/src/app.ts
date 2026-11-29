@@ -2,7 +2,6 @@ import {
   BEAST_MODE_SELECTION,
   clampBeastStageRange,
   defaultBeastStageRange,
-  directionFromStyle,
   parseStagePracticeKey,
   ROUND_COMPLETE_HOLD_MS,
   STAGE_PRACTICE_SIZE,
@@ -25,6 +24,7 @@ import {
   levelQuizParts,
 } from "./mapView";
 import { isStoryLevel } from "./storyLevels";
+import { csvForLevel, expandLevelKeys, isMcqLevel, uniqueCsvs } from "./levelKeys";
 import { bindQuizEvents, finishingPrompt, promptFor, quizHtml, syncQuizProgressBar, type QuizPrompt } from "./quizView";
 import { roundProgress } from "./levels";
 import {
@@ -32,6 +32,7 @@ import {
   clearProgress,
   loadProgress,
   pickPersistable,
+  pruneMedals,
   saveProgress,
 } from "./progress";
 import { bindCheatSheetEvents, cheatSheetPageHtml } from "./cheatSheet";
@@ -44,6 +45,7 @@ import {
   createInitialState,
   currentRowIndex,
   processAnswer,
+  processMcqAnswer,
   processReveal,
   sampleRows,
   startBeastRound,
@@ -107,8 +109,9 @@ export class VocabApp {
   }
 
   async init(): Promise<void> {
-    const names = await listCsvNames();
-    this.csvCache = await loadAllCsvs(names);
+    const csvFiles = await listCsvNames();
+    this.csvCache = await loadAllCsvs(csvFiles);
+    const names = expandLevelKeys(csvFiles);
     const saved = loadProgress();
     const stages = stageCount(names.length);
     const base = saved
@@ -129,6 +132,11 @@ export class VocabApp {
     };
     if (expired.changed) {
       saveProgress(pickPersistable(this.state));
+    } else if (saved) {
+      const before = pruneMedals(saved.levelMedals, names);
+      if (JSON.stringify(before) !== JSON.stringify(this.state.levelMedals)) {
+        saveProgress(pickPersistable(this.state));
+      }
     }
     this.render();
   }
@@ -172,12 +180,12 @@ export class VocabApp {
 
   private rowsFor(name: string | null): VocabRow[] {
     if (!name || name === BEAST_MODE_SELECTION || parseStagePracticeKey(name) !== null) return [];
-    return this.csvCache.get(name) ?? [];
+    return this.csvCache.get(csvForLevel(name)) ?? [];
   }
 
   private rowsForStage(stage: number): VocabRow[] {
     const rows: VocabRow[] = [];
-    for (const name of stageLevelNames(this.state.csvNames, stage)) {
+    for (const name of uniqueCsvs(stageLevelNames(this.state.csvNames, stage))) {
       if (isStoryLevel(name)) continue;
       rows.push(...(this.csvCache.get(name) ?? []));
     }
@@ -362,7 +370,6 @@ export class VocabApp {
       popupOrigin: this.popupOrigin,
       popupAnimate: this.popupAnimate,
       gearOpen: this.gearOpen,
-      questionStyle: this.state.questionStyle,
       audioMuted: this.state.audioMuted,
       popupRows: this.rowsFor(this.popupCsv),
       completion: this.completion,
@@ -538,13 +545,6 @@ export class VocabApp {
         this.closeLevelHint();
         this.render();
       },
-      onSetStyle: (style) => {
-        this.setState({
-          ...this.state,
-          questionStyle: style,
-          direction: directionFromStyle(style),
-        });
-      },
       onToggleMute: (muted) => {
         this.setState({ ...this.state, audioMuted: muted });
       },
@@ -592,7 +592,7 @@ export class VocabApp {
     this.quizProgressPct = 0;
     this.clearRoundCompleteTimer();
     this.clearQuizGuessDraft();
-    const direction = this.state.direction;
+    const direction = "en_to_lang";
     const practiceStage = parseStagePracticeKey(name);
     if (name === BEAST_MODE_SELECTION) {
       const combined = rowsForStageRange(
@@ -606,9 +606,24 @@ export class VocabApp {
       const pool = this.rowsForStage(practiceStage);
       const sample = sampleRows(pool, STAGE_PRACTICE_SIZE);
       this.setState(startRound(this.state, sample, direction));
+    } else if (isMcqLevel(name)) {
+      this.setState(
+        startRound(this.state, this.rowsFor(name), "lang_to_en", {
+          fallbackAnswers: this.neighbourAnswers(name),
+        }),
+      );
     } else {
       this.setState(startRound(this.state, this.rowsFor(name), direction));
     }
+  }
+
+  /** English answers from the CSVs either side of this level, for MCQ wrong options. */
+  private neighbourAnswers(levelKey: string): string[] {
+    const csvs = uniqueCsvs(this.state.csvNames);
+    const at = csvs.indexOf(csvForLevel(levelKey));
+    return [csvs[at - 1], csvs[at + 1]]
+      .filter((c): c is string => Boolean(c))
+      .flatMap((c) => (this.csvCache.get(c) ?? []).map((r) => r.en));
   }
 
   private renderQuiz(): void {
@@ -660,6 +675,9 @@ export class VocabApp {
         this.clearQuizGuessDraft();
         const prev = this.state;
         this.setState(processAnswer(prev, guess));
+      },
+      onChoose: (index) => {
+        this.setState(processMcqAnswer(this.state, index));
       },
       onReveal: () => {
         this.captureQuizGuessDraft();
@@ -737,6 +755,7 @@ export class VocabApp {
         this.setState(stopRoundEarly(this.state));
       },
       onSubmit: () => {},
+      onChoose: () => {},
       onReveal: () => {},
       onToggleMute: (muted) => {
         if (muted) stopSpeech();
